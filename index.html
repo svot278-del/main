@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MEINKAMPF 2</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            touch-action: none; /* Заборона системного зуму та жестів */
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Press Start 2P', sans-serif;
+            color: #fff;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        /* Меню */
+        #menu-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="%235c8e32"/><rect width="40" height="10" fill="%234c7828"/><rect y="10" width="10" height="30" fill="%234c7828"/><rect x="30" y="10" width="10" height="30" fill="%233b5e1f"/></svg>');
+            background-size: 80px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 2.5rem;
+            text-align: center;
+            text-shadow: 4px 4px 0px #222;
+            color: #c6c6c6;
+            margin-bottom: 50px;
+            padding: 0 10px;
+        }
+        h1 span { color: #55ff55; }
+        .btn {
+            background: #666;
+            border: 4px solid #000;
+            border-top-color: #aaa;
+            border-left-color: #aaa;
+            color: #fff;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-family: 'Press Start 2P', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #333;
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #333;
+            border-top-color: #333;
+            border-left-color: #333;
+        }
+
+        /* HUD & Інтерфейс гри */
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+        .interactive { pointer-events: auto; }
+
+        /* Хотбар */
+        #hotbar {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 4px;
+            border: 4px solid #444;
+            border-radius: 4px;
+            gap: 4px;
+            z-index: 5;
+        }
+        .slot {
+            width: 44px;
+            height: 44px;
+            background: #8b8b8b;
+            border: 4px solid #373737;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .slot.selected {
+            border-color: #ffffff;
+            background: #bcbcbc;
+        }
+        .slot-icon {
+            width: 24px;
+            height: 24px;
+        }
+        .slot-count {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 9px;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* Меню Крафту */
+        #craft-toggle {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 10px;
+            font-size: 0.8rem;
+            z-index: 5;
+        }
+        #craft-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            border: 6px solid #444;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 90%;
+            width: 320px;
+            z-index: 6;
+        }
+        .craft-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #555;
+            padding: 8px;
+            border: 2px solid #222;
+            font-size: 10px;
+        }
+
+        /* Сенсорні кнопки для смартфонів */
+        #mobile-controls {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            width: 150px;
+            height: 110px;
+            display: none;
+            z-index: 5;
+        }
+        .d-btn {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.25);
+            border: 3px solid rgba(255,255,255,0.45);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            color: white;
+        }
+        #btn-left { left: 0; bottom: 0; }
+        #btn-right { left: 100px; bottom: 0; }
+        
+        #mobile-actions {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            display: none;
+            z-index: 5;
+        }
+        .action-btn {
+            width: 65px;
+            height: 65px;
+            background: rgba(255,255,255,0.25);
+            border: 3px solid rgba(255,255,255,0.45);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        #mobile-tip {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.6);
+            padding: 8px;
+            font-size: 9px;
+            line-height: 1.4;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen">
+        <h1>MEINKAMPF <span>2</span></h1>
+        <button class="btn" id="start-btn">ГРАТИ</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div id="mobile-tip">
+            Мобільне керування:<br>
+            • Тап по екрану — Поставити блок<br>
+            • Затиснути екран — Зламати блок
+        </div>
+        <button class="btn interactive" id="craft-toggle">КРАФТ</button>
+        
+        <div id="hotbar" class="interactive"></div>
+
+        <div id="craft-menu" class="interactive">
+            <div style="text-align:center; margin-bottom:10px; font-size:12px;">КРАФТІНГ</div>
+            <div id="craft-list"></div>
+            <button class="btn" id="craft-close" style="padding:5px; font-size:10px; margin-top:10px;">ЗАКРИТИ</button>
+        </div>
+
+        <div id="mobile-controls" class="interactive">
+            <div class="d-btn" id="btn-left">◀</div>
+            <div class="d-btn" id="btn-right">▶</div>
+        </div>
+
+        <div id="mobile-actions" class="interactive">
+            <div class="action-btn" id="btn-jump">▲</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const BLOCK_SIZE = 32;
+        const BLOCK_TYPES = {
+            0: { name: "Повітря", color: "transparent", solid: false, tool: "" },
+            1: { name: "Трава", color: "#5c8e32", solid: true, tool: "сокира" },
+            2: { name: "Земля", color: "#866043", solid: true, tool: "сокира" },
+            3: { name: "Камінь", color: "#737373", solid: true, tool: "кирка" },
+            4: { name: "Дерево", color: "#a06e45", solid: false, tool: "сокира" }, // solid: false дозволяє проходити крізь стовбур
+            5: { name: "Листя", color: "#365e24", solid: false, tool: "" },         // solid: false дозволяє проходити крізь листя
+            6: { name: "Вугілля", color: "#2a2a2a", solid: true, tool: "кирка" },
+            7: { name: "Залізо", color: "#d1b399", solid: true, tool: "кирка" },
+            8: { name: "Дерев'яна Кирка", color: "#cfb095", isTool: true, toolType: "кирка", power: 2 },
+            9: { name: "Залізна Кирка", color: "#ffffff", isTool: true, toolType: "кирка", power: 4 },
+            10: { name: "Дерев'яна Сокира", color: "#cfb095", isTool: true, toolType: "сокира", power: 2 }
+        };
+
+        let world = {};
+        const WORLD_WIDTH = 200;
+        const WORLD_HEIGHT = 60;
+        let timeOfDay = 0; 
+        const DAY_LENGTH = 12000; 
+
+        const player = {
+            x: 100 * BLOCK_SIZE,
+            y: 15 * BLOCK_SIZE,
+            vx: 0, vy: 0,
+            width: 24, height: 44,
+            speed: 4, jumpForce: 10,
+            grounded: false,
+            inventory: { 1: 5, 2: 5, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 1, 10: 1 }, 
+            hotbar: [8, 10, 1, 2, 3, 4, 6, 7],
+            selectedSlot: 0
+        };
+
+        let mobs = [];
+        const keys = {};
+        const camera = { x: 0, y: 0 };
+        let isMobile = false;
+
+        // Змінні для детекції довгого/короткого тапу
+        let touchTimer = null;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isLongTouch = false;
+        const LONG_PRESS_DELAY = 250; // Час затискання в мілісекундах для ламання
+
+        if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+            isMobile = true;
+        }
+
+        // --- ГЕНЕРАЦІЯ СВІТУ ---
+        function generateWorld() {
+            for(let x = 0; x < WORLD_WIDTH; x++) {
+                let groundHeight = Math.floor(25 + Math.sin(x * 0.1) * 5 + Math.cos(x * 0.05) * 2);
+                
+                for(let y = 0; y < WORLD_HEIGHT; y++) {
+                    let key = `${x},${y}`;
+                    if (y < groundHeight) {
+                        world[key] = 0;
+                    } else if (y === groundHeight) {
+                        world[key] = 1;
+                    } else if (y > groundHeight && y < groundHeight + 4) {
+                        world[key] = 2;
+                    } else {
+                        let rand = Math.random();
+                        if(rand < 0.04) world[key] = 6;
+                        else if(rand < 0.06) world[key] = 7;
+                        else world[key] = 3;
+                    }
+                }
+
+                // Дерева
+                if(x > 5 && x < WORLD_WIDTH - 5 && Math.random() < 0.15 && world[`${x},${groundHeight}`] === 1) {
+                    let treeH = Math.floor(Math.random() * 3) + 4;
+                    for(let th = 1; th <= treeH; th++) {
+                        world[`${x},${groundHeight - th}`] = 4;
+                    }
+                    let leafY = groundHeight - treeH;
+                    for(let lx = -2; lx <= 2; lx++) {
+                        for(let ly = -2; ly <= 0; ly++) {
+                            if(world[`${x+lx},${leafY+ly}`] === undefined || world[`${x+lx},${leafY+ly}`] === 0) {
+                                world[`${x+lx},${leafY+ly}`] = 5;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Моби
+            for(let i = 0; i < 10; i++) {
+                let mx = Math.floor(Math.random() * (WORLD_WIDTH - 20)) + 10;
+                mobs.push({
+                    x: mx * BLOCK_SIZE,
+                    y: 10 * BLOCK_SIZE,
+                    vx: (Math.random() - 0.5) * 2, vy: 0,
+                    width: 26, height: 40,
+                    color: Math.random() > 0.5 ? '#7a5435' : '#3b5323',
+                    changeTimer: 0
+                });
+            }
+        }
+
+        function getBlock(x, y) {
+            return world[`${x},${y}`] || 0;
+        }
+
+        function setBlock(x, y, type) {
+            world[`${x},${y}`] = type;
+        }
+
+        // --- КРАФТІНГ ---
+        const recipes = [
+            { result: 8, count: 1, ingredients: { 4: 4 } },
+            { result: 10, count: 1, ingredients: { 4: 3 } },
+            { result: 9, count: 1, ingredients: { 3: 4, 7: 2 } }
+        ];
+
+        function renderCraftMenu() {
+            const listContainer = document.getElementById('craft-list');
+            listContainer.innerHTML = '';
+            recipes.forEach((recipe, index) => {
+                const resItem = BLOCK_TYPES[recipe.result];
+                let ingText = "";
+                for(let ingId in recipe.ingredients) {
+                    ingText += `${BLOCK_TYPES[ingId].name}:${recipe.ingredients[ingId]} `;
+                }
+                
+                const div = document.createElement('div');
+                div.className = 'craft-item';
+                div.innerHTML = `
+                    <div>
+                        <strong>${resItem.name}</strong><br>
+                        <span style="color:#aaa; font-size:8px;">Треба: ${ingText}</span>
+                    </div>
+                    <button class="btn" onclick="craftItem(${index})" style="padding:5px; font-size:8px;">Створити</button>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        window.craftItem = function(recipeIndex) {
+            const recipe = recipes[recipeIndex];
+            let canCraft = true;
+
+            for(let ingId in recipe.ingredients) {
+                if((player.inventory[ingId] || 0) < recipe.ingredients[ingId]) {
+                    canCraft = false;
+                }
+            }
+
+            if(canCraft) {
+                for(let ingId in recipe.ingredients) {
+                    player.inventory[ingId] -= recipe.ingredients[ingId];
+                }
+                player.inventory[recipe.result] = (player.inventory[recipe.result] || 0) + recipe.count;
+                
+                if(!player.hotbar.includes(recipe.result)) {
+                    for(let i=0; i<player.hotbar.length; i++) {
+                        if(player.hotbar[i] === 0) { player.hotbar[i] = recipe.result; break; }
+                    }
+                }
+                updateUI();
+                renderCraftMenu();
+            }
+        };
+
+        function updateUI() {
+            const hotbarEl = document.getElementById('hotbar');
+            hotbarEl.innerHTML = '';
+            for(let i = 0; i < 8; i++) {
+                let itemId = player.hotbar[i] || 0;
+                let item = BLOCK_TYPES[itemId];
+                let count = player.inventory[itemId] || 0;
+                if(item && item.isTool) count = 1;
+
+                const slot = document.createElement('div');
+                slot.className = `slot ${player.selectedSlot === i ? 'selected' : ''}`;
+                
+                if(itemId !== 0 && count > 0) {
+                    slot.innerHTML = `
+                        <div class="slot-icon" style="background:${item.color}; border:1px solid #000;"></div>
+                        <div class="slot-count">${item.isTool ? '' : count}</div>
+                    `;
+                }
+                
+                slot.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    player.selectedSlot = i;
+                    updateUI();
+                });
+                hotbarEl.appendChild(slot);
+            }
+        }
+
+        // --- ВЗАЄМОДІЯ ЗІ СВІТОМ (ВСТАНОВЛЕННЯ ТА РУЙНУВАННЯ) ---
+        function executeAction(canvasX, canvasY, forceBuildMode = null) {
+            const worldX = canvasX + camera.x;
+            const worldY = canvasY + camera.y;
+
+            const blockX = Math.floor(worldX / BLOCK_SIZE);
+            const blockY = Math.floor(worldY / BLOCK_SIZE);
+
+            if(blockX < 0 || blockX >= WORLD_WIDTH || blockY < 0 || blockY >= WORLD_HEIGHT) return;
+
+            let currentSelectedId = player.hotbar[player.selectedSlot] || 0;
+            let currentItem = BLOCK_TYPES[currentSelectedId];
+            let targetBlock = getBlock(blockX, blockY);
+
+            // Визначення режиму дії
+            let mode = forceBuildMode; 
+            if (mode === null) {
+                // На ПК: якщо блок є — ламаємо, якщо повітря — будуємо
+                mode = (targetBlock !== 0);
+            }
+
+            if (mode === false) { 
+                // ВСТАНОВЛЕННЯ БЛОКУ (Будувати)
+                if (targetBlock === 0) {
+                    if (currentSelectedId !== 0 && !currentItem.isTool && player.inventory[currentSelectedId] > 0) {
+                        // Перевірка колізії з текстурою гравця
+                        let pLeft = Math.floor(player.x / BLOCK_SIZE);
+                        let pRight = Math.floor((player.x + player.width) / BLOCK_SIZE);
+                        let pTop = Math.floor(player.y / BLOCK_SIZE);
+                        let pBottom = Math.floor((player.y + player.height) / BLOCK_SIZE);
+
+                        if(blockX >= pLeft && blockX <= pRight && blockY >= pTop && blockY <= pBottom) {
+                            return; 
+                        }
+
+                        setBlock(blockX, blockY, currentSelectedId);
+                        player.inventory[currentSelectedId]--;
+                        updateUI();
+                    }
+                }
+            } else {
+                // РУЙНУВАННЯ БЛОКУ (Ламати)
+                if (targetBlock !== 0) {
+                    let blockSpec = BLOCK_TYPES[targetBlock];
+                    if(!blockSpec.isTool) {
+                        player.inventory[targetBlock] = (player.inventory[targetBlock] || 0) + 1;
+                    }
+                    setBlock(blockX, blockY, 0); 
+                    updateUI();
+                }
+            }
+        }
+
+        // Кліки миші для ПК (Лівий клік автоматично визначає дію)
+        canvas.addEventListener('mousedown', (e) => {
+            if(isMobile) return;
+            const rect = canvas.getBoundingClientRect();
+            executeAction(e.clientX - rect.left, e.clientY - rect.top);
+        });
+
+        // Сенсорні тачі для телефонів (Короткий тап = Поставити, Затискання = Зламати)
+        canvas.addEventListener('touchstart', (e) => {
+            if(e.target.tagName !== "CANVAS") return;
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            
+            touchStartX = touch.clientX - rect.left;
+            touchStartY = touch.clientY - rect.top;
+            isLongTouch = false;
+
+            // Таймер довгого тачу (ламання)
+            touchTimer = setTimeout(() => {
+                isLongTouch = true;
+                executeAction(touchStartX, touchStartY, true); // Руйнування (forceBuildMode = true)
+            }, LONG_PRESS_DELAY);
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            if(touchTimer) clearTimeout(touchTimer);
+            
+            // Якщо це був короткий відпуск пальця (не довге затискання) — СТАВИМО БЛОК
+            if(!isLongTouch && e.target.tagName === "CANVAS") {
+                executeAction(touchStartX, touchStartY, false); // Встановлення (forceBuildMode = false)
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            // Скасовуємо дію, якщо палець сильно посунувся по екрану
+            if(touchTimer) {
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                let curX = touch.clientX - rect.left;
+                let curY = touch.clientY - rect.top;
+                if(Math.hypot(curX - touchStartX, curY - touchStartY) > 15) {
+                    clearTimeout(touchTimer);
+                }
+            }
+        });
+
+
+        // --- ФІЗИКА ТА КОЛІЗІЇ ---
+        function updatePhysics() {
+            player.vy += 0.5; // Гравітація
+
+            if (keys['KeyA'] || keys['ArrowLeft'] || keys['leftActive']) {
+                player.vx = -player.speed;
+            } else if (keys['KeyD'] || keys['ArrowRight'] || keys['rightActive']) {
+                player.vx = player.speed;
+            } else {
+                player.vx = 0;
+            }
+
+            if ((keys['KeyW'] || keys['Space'] || keys['upActive']) && player.grounded) {
+                player.vy = -player.jumpForce;
+                player.grounded = false;
+            }
+
+            player.x += player.vx;
+            checkCollisions('x');
+
+            player.y += player.vy;
+            player.grounded = false;
+            checkCollisions('y');
+
+            // Мобільна стабілізація для випадання
+            if(player.y > WORLD_HEIGHT * BLOCK_SIZE) {
+                player.y = 10 * BLOCK_SIZE;
+                player.x = 100 * BLOCK_SIZE;
+            }
+
+            // Оновлення мобів
+            mobs.forEach(mob => {
+                mob.vy += 0.5;
+                mob.changeTimer++;
+                if(mob.changeTimer > 100) {
+                    if(Math.random() < 0.3) mob.vx = (Math.random() - 0.5) * 3;
+                    mob.changeTimer = 0;
+                }
+
+                mob.x += mob.vx;
+                checkMobCollisions(mob, 'x');
+                mob.y += mob.vy;
+                checkMobCollisions(mob, 'y');
+            });
+
+            // Слідування камери
+            camera.x = player.x - canvas.width / 2 + player.width / 2;
+            camera.y = player.y - canvas.height / 2 + player.height / 2;
+
+            if (camera.x < 0) camera.x = 0;
+            if (camera.x > WORLD_WIDTH * BLOCK_SIZE - canvas.width) camera.x = WORLD_WIDTH * BLOCK_SIZE - canvas.width;
+            if (camera.y < 0) camera.y = 0;
+            if (camera.y > WORLD_HEIGHT * BLOCK_SIZE - canvas.height) camera.y = WORLD_HEIGHT * BLOCK_SIZE - canvas.height;
+
+            timeOfDay = (timeOfDay + 2) % DAY_LENGTH;
+        }
+
+        function checkCollisions(dir) {
+            let left = Math.floor(player.x / BLOCK_SIZE);
+            let right = Math.floor((player.x + player.width) / BLOCK_SIZE);
+            let top = Math.floor(player.y / BLOCK_SIZE);
+            let bottom = Math.floor((player.y + player.height) / BLOCK_SIZE);
+
+            for (let x = left; x <= right; x++) {
+                for (let y = top; y <= bottom; y++) {
+                    let block = BLOCK_TYPES[getBlock(x, y)];
+                    if (block && block.solid) { // Реагуємо на колізію, тільки якщо блок ТВЕРДИЙ (solid: true)
+                        if (dir === 'x') {
+                            if (player.vx > 0) player.x = x * BLOCK_SIZE - player.width - 0.1;
+                            if (player.vx < 0) player.x = (x + 1) * BLOCK_SIZE + 0.1;
+                        }
+                        if (dir === 'y') {
+                            if (player.vy > 0) {
+                                player.y = y * BLOCK_SIZE - player.height - 0.1;
+                                player.vy = 0;
+                                player.grounded = true;
+                            }
+                            if (player.vy < 0) {
+                                player.y = (y + 1) * BLOCK_SIZE + 0.1;
+                                player.vy = 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkMobCollisions(mob, dir) {
+            let left = Math.floor(mob.x / BLOCK_SIZE);
+            let right = Math.floor((mob.x + mob.width) / BLOCK_SIZE);
+            let top = Math.floor(mob.y / BLOCK_SIZE);
+            let bottom = Math.floor((mob.y + mob.height) / BLOCK_SIZE);
+
+            for (let x = left; x <= right; x++) {
+                for (let y = top; y <= bottom; y++) {
+                    let block = BLOCK_TYPES[getBlock(x, y)];
+                    if (block && block.solid) {
+                        if (dir === 'x') {
+                            if (mob.vx > 0) { mob.x = x * BLOCK_SIZE - mob.width - 0.1; mob.vx = -mob.vx; }
+                            if (mob.vx < 0) { mob.x = (x + 1) * BLOCK_SIZE + 0.1; mob.vx = -mob.vx; }
+                            if(Math.random() < 0.5) mob.vy = -6; // ШІ підстрибує перед перешкодою
+                        }
+                        if (dir === 'y') {
+                            if (mob.vy > 0) { mob.y = y * BLOCK_SIZE - mob.height - 0.1; mob.vy = 0; }
+                            if (mob.vy < 0) { mob.y = (y + 1) * BLOCK_SIZE + 0.1; mob.vy = 0; }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- РЕНДЕР ГРИ ---
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let skyColor = "#73a9ff"; 
+            if (timeOfDay > DAY_LENGTH * 0.4 && timeOfDay < DAY_LENGTH * 0.6) {
+                skyColor = "#e36930"; 
+            } else if (timeOfDay >= DAY_LENGTH * 0.6 || timeOfDay <= DAY_LENGTH * 0.1) {
+                skyColor = "#0b1d3a"; 
+            }
+            ctx.fillStyle = skyColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Сонце / Місяць
+            ctx.fillStyle = timeOfDay > DAY_LENGTH * 0.5 ? "#eeeeee" : "#fffa73";
+            let sunX = (timeOfDay / DAY_LENGTH) * canvas.width;
+            ctx.fillRect(sunX, 50, 40, 40);
+
+            // Відображення блоків
+            const startX = Math.floor(camera.x / BLOCK_SIZE);
+            const endX = Math.ceil((camera.x + canvas.width) / BLOCK_SIZE);
+            const startY = Math.floor(camera.y / BLOCK_SIZE);
+            const endY = Math.ceil((camera.y + canvas.height) / BLOCK_SIZE);
+
+            for (let x = startX; x <= endX; x++) {
+                for (let y = startY; y <= endY; y++) {
+                    let blockId = getBlock(x, y);
+                    if (blockId !== 0) {
+                        ctx.fillStyle = BLOCK_TYPES[blockId].color;
+                        ctx.fillRect(x * BLOCK_SIZE - camera.x, y * BLOCK_SIZE - camera.y, BLOCK_SIZE, BLOCK_SIZE);
+                        ctx.strokeStyle = "rgba(0,0,0,0.12)";
+                        ctx.strokeRect(x * BLOCK_SIZE - camera.x, y * BLOCK_SIZE - camera.y, BLOCK_SIZE, BLOCK_SIZE);
+                    }
+                }
+            }
+
+            // Моби
+            mobs.forEach(mob => {
+                ctx.fillStyle = mob.color;
+                ctx.fillRect(mob.x - camera.x, mob.y - camera.y, mob.width, mob.height);
+            });
+
+            // Гравець
+            ctx.fillStyle = "#2b82c9"; 
+            ctx.fillRect(player.x - camera.x, player.y - camera.y + 16, player.width, player.height - 16);
+            ctx.fillStyle = "#d1b399"; 
+            ctx.fillRect(player.x - camera.x + 2, player.y - camera.y, player.width - 4, 16);
+            ctx.fillStyle = "#333"; 
+            ctx.fillRect(player.x - camera.x + (player.vx >= 0 ? 16 : 4), player.y - camera.y + 4, 4, 4);
+        }
+
+        // --- КЕРУВАННЯ ДЛЯ ПК ---
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if(e.code.startsWith('Digit')) {
+                let num = parseInt(e.code.replace('Digit', '')) - 1;
+                if(num >= 0 && num < 8) { player.selectedSlot = num; updateUI(); }
+            }
+        });
+        window.addEventListener('keyup', (e) => keys[e.code] = false);
+
+        // --- КЕРУВАННЯ ДЛЯ ТЕЛЕФОНІВ (МУЛЬТИТАЧ АДАПТАЦІЯ) ---
+        function initMobileControls() {
+            if(!isMobile) return;
+            document.getElementById('mobile-controls').style.display = 'block';
+            document.getElementById('mobile-actions').style.display = 'block';
+
+            const bindTouch = (id, keyAttr) => {
+                const el = document.getElementById(id);
+                el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); keys[keyAttr] = true; });
+                el.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); keys[keyAttr] = false; });
+                el.addEventListener('touchcancel', (e) => { e.preventDefault(); e.stopPropagation(); keys[keyAttr] = false; });
+            };
+
+            bindTouch('btn-left', 'leftActive');
+            bindTouch('btn-right', 'rightActive');
+            bindTouch('btn-jump', 'upActive');
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function gameLoop() {
+            updatePhysics();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Старт гри
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('menu-screen').style.display = 'none';
+            document.getElementById('ui-layer').style.display = 'block';
+            
+            generateWorld();
+            initMobileControls();
+            updateUI();
+            renderCraftMenu();
+            
+            requestAnimationFrame(gameLoop);
+        });
+
+        // Інтерфейс меню Крафту
+        const craftToggle = document.getElementById('craft-toggle');
+        const craftMenu = document.getElementById('craft-menu');
+        const craftClose = document.getElementById('craft-close');
+
+        craftToggle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            craftMenu.style.display = craftMenu.style.display === 'flex' ? 'none' : 'flex';
+        });
+        craftClose.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            craftMenu.style.display = 'none';
+        });
+
+    </script>
+</body>
+</html>
